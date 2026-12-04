@@ -1,0 +1,623 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="AntiGulag.UI.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:models="using:AntiGulag.Core.Models"
+    Title="Anti-Gulag">
+
+    <Grid Background="#141416">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="36" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Кастомный заголовок окна -->
+        <Grid x:Name="AppTitleBar" Grid.Row="0" Background="#18181B" Padding="16,0">
+            <StackPanel Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                <FontIcon Glyph="&#xE72E;" FontSize="14" Foreground="#F59E0B" />
+                <TextBlock Text="АНТИ-ГУЛАГ" FontWeight="SemiBold" FontSize="12" CharacterSpacing="80" Foreground="#F4F4F6" />
+                <TextBlock Text="v1.0 Windows" FontSize="11" Foreground="#71717A" VerticalAlignment="Center" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Основная навигация -->
+        <NavigationView
+            x:Name="NavView"
+            Grid.Row="1"
+            Background="#141416"
+            IsBackButtonVisible="Collapsed"
+            IsSettingsVisible="False"
+            PaneDisplayMode="Left"
+            OpenPaneLength="210"
+            SelectionChanged="NavView_SelectionChanged">
+
+            <NavigationView.MenuItems>
+                <NavigationViewItem Content="Явки и туннель" Tag="home" IsSelected="True">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE701;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Маршрутизация" Tag="routing">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE774;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+                <NavigationViewItem Content="Журнал ядра" Tag="logs">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE756;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.MenuItems>
+
+            <NavigationView.FooterMenuItems>
+                <NavigationViewItem Content="Открыть папку bin" Tag="open_bin">
+                    <NavigationViewItem.Icon>
+                        <FontIcon Glyph="&#xE8B7;" />
+                    </NavigationViewItem.Icon>
+                </NavigationViewItem>
+            </NavigationView.FooterMenuItems>
+
+            <Grid Padding="24,14,24,24">
+
+                <!-- ВКЛАДКА 1: ГЛАВНАЯ (ЯВКИ И ТУННЕЛЬ) -->
+                <Grid x:Name="HomePanel" Visibility="Visible" RowSpacing="16">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <!-- Карточка статуса и главная кнопка -->
+                    <Border
+                        Grid.Row="0"
+                        Background="#1E1E22"
+                        BorderBrush="#2D2D33"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="20">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Spacing="8" VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" Spacing="10">
+                                    <Ellipse x:Name="StatusDot" Width="12" Height="12" Fill="#71717A" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="StatusTitleText" Text="ПОД КОЛПАКОМ (ОТКЛЮЧЕНО)" FontSize="18" FontWeight="Bold" Foreground="#F4F4F6" />
+                                </StackPanel>
+
+                                <TextBlock x:Name="ActiveServerText" Text="Активная явка: не выбрана" Foreground="#D4D4D8" FontSize="13" />
+                                <TextBlock x:Name="ServiceHintText" Text="Проверка связи со службой..." Foreground="#A1A1AA" FontSize="12" TextWrapping="Wrap" />
+
+                                <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
+                                    <ComboBox
+                                        x:Name="ModeComboBox"
+                                        MinWidth="240"
+                                        Height="36"
+                                        SelectionChanged="ModeComboBox_SelectionChanged">
+                                        <ComboBoxItem Content="Режим: Системный прокси" Tag="SystemProxy" />
+                                        <ComboBoxItem Content="Режим: TUN (весь ПК)" Tag="Tun" />
+                                    </ComboBox>
+
+                                    <Button
+                                        x:Name="PingButton"
+                                        Content="Замерить пинг"
+                                        Height="36"
+                                        Padding="16,0"
+                                        Style="{StaticResource SecondaryDarkButtonStyle}"
+                                        Click="PingButton_Click" />
+
+                                    <TextBlock x:Name="PingResultText" Text="" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#FBBF24" />
+                                </StackPanel>
+
+                                <!-- Живая скорость Proxy и Direct -->
+                                <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,2,0,0">
+                                    <Border Background="#20F59E0B" BorderBrush="#40F59E0B" BorderThickness="1" CornerRadius="6" Padding="10,5">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="PROXY" FontSize="11" FontWeight="Bold" Foreground="#FBBF24" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="ProxySpeedText" Text="↓ 0 КБ/с   ↑ 0 КБ/с" FontFamily="Cascadia Code, Consolas" FontSize="12" Foreground="#F4F4F6" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+
+                                    <Border Background="#26262B" BorderBrush="#36363D" BorderThickness="1" CornerRadius="6" Padding="10,5">
+                                        <StackPanel Orientation="Horizontal" Spacing="8">
+                                            <TextBlock Text="DIRECT" FontSize="11" FontWeight="Bold" Foreground="#A1A1AA" VerticalAlignment="Center" />
+                                            <TextBlock x:Name="DirectSpeedText" Text="↓ 0 КБ/с   ↑ 0 КБ/с" FontFamily="Cascadia Code, Consolas" FontSize="12" Foreground="#D4D4D8" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                </StackPanel>
+                            </StackPanel>
+
+                            <Button
+                                x:Name="PowerButton"
+                                Grid.Column="1"
+                                Content="ОБЪЯВИТЬ ГОЙДУ"
+                                Style="{StaticResource AmberAccentButtonStyle}"
+                                FontWeight="Bold"
+                                FontSize="15"
+                                Height="52"
+                                MinWidth="205"
+                                Padding="20,0"
+                                CornerRadius="10"
+                                VerticalAlignment="Center"
+                                Click="PowerButton_Click" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Панель добавления ссылок и подписок -->
+                    <Border
+                        Grid.Row="1"
+                        Background="#1E1E22"
+                        BorderBrush="#2D2D33"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="16">
+                        <Grid ColumnSpacing="10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBox
+                                x:Name="UriInputBox"
+                                Grid.Column="0"
+                                Height="38"
+                                VerticalContentAlignment="Center"
+                                PlaceholderText="Вставьте ссылку vless://... или URL подписки (GitHub Gist)" />
+
+                            <Button
+                                Grid.Column="1"
+                                Content="Добавить"
+                                Height="38"
+                                MinWidth="105"
+                                Padding="16,0"
+                                Style="{StaticResource AmberAccentButtonStyle}"
+                                FontWeight="SemiBold"
+                                Click="AddUri_Click" />
+
+                            <Button
+                                Grid.Column="2"
+                                Content="Из буфера"
+                                Height="38"
+                                MinWidth="105"
+                                Padding="16,0"
+                                Style="{StaticResource SecondaryDarkButtonStyle}"
+                                Click="PasteClipboard_Click" />
+
+                            <Button
+                                x:Name="SyncSubButton"
+                                Grid.Column="3"
+                                Content="Обновить Gist"
+                                Height="38"
+                                MinWidth="125"
+                                Padding="16,0"
+                                Style="{StaticResource SecondaryDarkButtonStyle}"
+                                Click="SyncSubscriptions_Click" />
+                        </Grid>
+                    </Border>
+
+                    <!-- Список явок -->
+                    <Border
+                        Grid.Row="2"
+                        Background="#1E1E22"
+                        BorderBrush="#2D2D33"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="12">
+                        <Grid RowSpacing="8">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+
+                            <TextBlock Grid.Row="0" Text="РЕЕСТР ЯВОК" FontSize="12" FontWeight="SemiBold" Foreground="#A1A1AA" Margin="8,4,0,0" />
+
+                            <ListView
+                                x:Name="ProfilesListView"
+                                Grid.Row="1"
+                                SelectionMode="Single"
+                                SelectionChanged="ProfilesListView_SelectionChanged">
+                                <ListView.ItemContainerStyle>
+                                    <Style TargetType="ListViewItem">
+                                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                        <Setter Property="Padding" Value="4,2" />
+                                    </Style>
+                                </ListView.ItemContainerStyle>
+                                <ListView.ItemTemplate>
+                                    <DataTemplate x:DataType="models:ProfileItem">
+                                        <Grid Padding="8,10" ColumnSpacing="8">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="*" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                                <ColumnDefinition Width="Auto" />
+                                            </Grid.ColumnDefinitions>
+
+                                            <StackPanel Grid.Column="0" Spacing="2" VerticalAlignment="Center">
+                                                <TextBlock Text="{x:Bind Name}" FontWeight="SemiBold" FontSize="14" Foreground="#F4F4F6" />
+                                                <TextBlock Foreground="#A1A1AA" FontSize="12">
+                                                    <Run Text="{x:Bind Address}" />:<Run Text="{x:Bind Port}" />
+                                                    <Run Text=" • " />
+                                                    <Run Text="{x:Bind Network}" />
+                                                    <Run Text=" / " />
+                                                    <Run Text="{x:Bind Security}" />
+                                                </TextBlock>
+                                            </StackPanel>
+
+                                            <Border
+                                                Grid.Column="1"
+                                                Visibility="{x:Bind IsSubscription}"
+                                                Background="#26262B"
+                                                BorderBrush="#36363D"
+                                                BorderThickness="1"
+                                                CornerRadius="6"
+                                                Padding="8,4"
+                                                VerticalAlignment="Center">
+                                                <TextBlock Text="Подписка" FontSize="11" Foreground="#A1A1AA" />
+                                            </Border>
+
+                                            <Button
+                                                Grid.Column="2"
+                                                Visibility="{x:Bind CanEdit}"
+                                                Width="34"
+                                                Height="34"
+                                                VerticalAlignment="Center"
+                                                Style="{StaticResource IconGhostButtonStyle}"
+                                                ToolTipService.ToolTip="Копировать ссылку или JSON">
+                                                <FontIcon Glyph="&#xE8C8;" FontSize="14" Foreground="#D4D4D8" />
+                                                <Button.Flyout>
+                                                    <MenuFlyout Placement="BottomEdgeAlignedRight">
+                                                        <MenuFlyoutItem Text="Копировать ссылку (vless://)" Tag="{x:Bind Id}" Click="CopyProfileUri_Click">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="&#xE71B;" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
+                                                        <MenuFlyoutItem Text="Копировать JSON (полный конфиг Xray)" Tag="{x:Bind Id}" Click="CopyProfileFullJson_Click">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="&#xE943;" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
+                                                        <MenuFlyoutItem Text="Копировать JSON (только outbound)" Tag="{x:Bind Id}" Click="CopyProfileOutboundJson_Click">
+                                                            <MenuFlyoutItem.Icon>
+                                                                <FontIcon Glyph="&#xE8A5;" />
+                                                            </MenuFlyoutItem.Icon>
+                                                        </MenuFlyoutItem>
+                                                    </MenuFlyout>
+                                                </Button.Flyout>
+                                            </Button>
+
+                                            <Button
+                                                Grid.Column="3"
+                                                Visibility="{x:Bind CanEdit}"
+                                                Tag="{x:Bind Id}"
+                                                Click="EditProfile_Click"
+                                                Width="34"
+                                                Height="34"
+                                                VerticalAlignment="Center"
+                                                Style="{StaticResource IconGhostButtonStyle}"
+                                                ToolTipService.ToolTip="Редактировать явку">
+                                                <FontIcon Glyph="&#xE70F;" FontSize="14" Foreground="#D4D4D8" />
+                                            </Button>
+
+                                            <Button
+                                                Grid.Column="4"
+                                                Tag="{x:Bind Id}"
+                                                Click="DeleteProfile_Click"
+                                                Width="34"
+                                                Height="34"
+                                                VerticalAlignment="Center"
+                                                Style="{StaticResource IconGhostButtonStyle}"
+                                                ToolTipService.ToolTip="Удалить явку">
+                                                <FontIcon Glyph="&#xE74D;" FontSize="14" Foreground="#F59E0B" />
+                                            </Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- ВКЛАДКА 2: МАРШРУТИЗАЦИЯ, ГЕОФАЙЛЫ И ИГРОВОЙ РЕЖИМ -->
+                <Grid x:Name="RoutingPanel" Visibility="Collapsed" RowSpacing="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <ScrollViewer Grid.Row="0">
+                        <StackPanel Spacing="16" MaxWidth="820" HorizontalAlignment="Left" Padding="0,0,16,8">
+                            <TextBlock Text="Маршрутизация, геофайлы и игровой режим" FontSize="22" FontWeight="Bold" Foreground="#F4F4F6" />
+
+                            <!-- Профиль маршрутизации, Игровой режим и общие параметры -->
+                            <Border
+                                Background="#1E1E22"
+                                BorderBrush="#2D2D33"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="20">
+                                <StackPanel Spacing="16">
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Профиль маршрутизации" FontSize="16" FontWeight="SemiBold" Foreground="#F4F4F6" />
+                                        <ComboBox
+                                            x:Name="RoutingProfileComboBox"
+                                            MinWidth="360"
+                                            Height="38"
+                                            SelectionChanged="RoutingProfileComboBox_SelectionChanged">
+                                            <ComboBoxItem Content="Всё, кроме РФ" Tag="BypassRussia" />
+                                            <ComboBoxItem Content="Заблокированное" Tag="BlockedOnly" />
+                                            <ComboBoxItem Content="Всё" Tag="Global" />
+                                        </ComboBox>
+                                        <TextBlock x:Name="RoutingProfileDescText" Text="" FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap" />
+                                    </StackPanel>
+
+                                    <ToggleSwitch
+                                        x:Name="GamingModeSwitch"
+                                        Header="Игровой режим (LAN, P2P-хост и минимальный пинг)"
+                                        OnContent="Включено (доступен только профиль «Заблокированное», прямой P2P/LAN и 5-мин UDP NAT)"
+                                        OffContent="Выключено (доступны все профили маршрутизации)"
+                                        Toggled="GamingModeSwitch_Toggled" />
+
+                                    <ToggleSwitch
+                                        x:Name="GeoBlockAdsSwitch"
+                                        Header="Блокировка рекламы и трекеров (geosite:category-ads-all)"
+                                        OnContent="Включено"
+                                        OffContent="Выключено"
+                                        Toggled="SettingControl_Changed" />
+
+                                    <StackPanel Spacing="6">
+                                        <TextBlock Text="Основной DNS-сервер (для запросов через туннель)" FontWeight="SemiBold" Foreground="#F4F4F6" />
+                                        <TextBox
+                                            x:Name="DnsTextBox"
+                                            Width="260"
+                                            Height="36"
+                                            HorizontalAlignment="Left"
+                                            PlaceholderText="1.1.1.1"
+                                            TextChanged="SettingControl_Changed" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Блок обновления геофайлов -->
+                            <Border
+                                Background="#1E1E22"
+                                BorderBrush="#2D2D33"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="20">
+                                <StackPanel Spacing="10">
+                                    <TextBlock Text="Базы геоданных (RunetFreedom)" FontSize="16" FontWeight="SemiBold" Foreground="#F4F4F6" />
+                                    <TextBlock x:Name="GeoStatusText" Text="Проверка файлов..." FontSize="12" Foreground="#A1A1AA" />
+
+                                    <StackPanel Orientation="Horizontal" Spacing="12" Margin="0,4,0,0">
+                                        <Button
+                                            x:Name="UpdateGeoButton"
+                                            Content="Обновить geoip.dat и geosite.dat"
+                                            Height="36"
+                                            Padding="16,0"
+                                            Style="{StaticResource AmberAccentButtonStyle}"
+                                            FontWeight="SemiBold"
+                                            Click="UpdateGeoFiles_Click" />
+                                        <TextBlock x:Name="GeoUpdateHintText" Text="" VerticalAlignment="Center" FontSize="12" Foreground="#FBBF24" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Маршрутизация приложений для режима TUN -->
+                            <Border
+                                Background="#1E1E22"
+                                BorderBrush="#2D2D33"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="20">
+                                <StackPanel Spacing="12">
+                                    <TextBlock Text="Правила для приложений (режим TUN)" FontSize="16" FontWeight="SemiBold" Foreground="#F4F4F6" />
+                                    <TextBlock Text="Укажите имя процесса (например: discord.exe, qbittorrent.exe, steam.exe) и выберите направление трафика" FontSize="12" Foreground="#A1A1AA" TextWrapping="Wrap" />
+
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <TextBox x:Name="AppProcessBox" Width="300" Height="36" PlaceholderText="Имя процесса, например discord.exe" />
+                                        <ComboBox x:Name="AppOutboundBox" SelectedIndex="0" Width="175" Height="36">
+                                            <ComboBoxItem Content="В туннель" Tag="proxy" />
+                                            <ComboBoxItem Content="В обход (напрямую)" Tag="direct" />
+                                        </ComboBox>
+                                        <Button
+                                            Content="Добавить"
+                                            Height="36"
+                                            Padding="16,0"
+                                            Style="{StaticResource SecondaryDarkButtonStyle}"
+                                            Click="AddAppRule_Click" />
+                                    </StackPanel>
+
+                                    <ListView x:Name="AppRulesListView" MaxHeight="200">
+                                        <ListView.ItemContainerStyle>
+                                            <Style TargetType="ListViewItem">
+                                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                                <Setter Property="Padding" Value="4,0" />
+                                            </Style>
+                                        </ListView.ItemContainerStyle>
+                                        <ListView.ItemTemplate>
+                                            <DataTemplate x:DataType="models:AppRoutingRule">
+                                                <Grid Padding="8,6" ColumnSpacing="12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <TextBlock Grid.Column="0" Text="{x:Bind ProcessName}" Foreground="#F4F4F6" VerticalAlignment="Center" />
+
+                                                    <Border Grid.Column="1" Background="#26262B" BorderBrush="#36363D" BorderThickness="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Center">
+                                                        <TextBlock Text="{x:Bind OutboundLabel}" FontSize="12" Foreground="#FBBF24" />
+                                                    </Border>
+
+                                                    <Button
+                                                        Grid.Column="2"
+                                                        Tag="{x:Bind ProcessName}"
+                                                        Click="DeleteAppRule_Click"
+                                                        Width="32"
+                                                        Height="32"
+                                                        VerticalAlignment="Center"
+                                                        Style="{StaticResource IconGhostButtonStyle}"
+                                                        ToolTipService.ToolTip="Удалить правило">
+                                                        <FontIcon Glyph="&#xE74D;" FontSize="14" Foreground="#F59E0B" />
+                                                    </Button>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListView.ItemTemplate>
+                                    </ListView>
+                                </StackPanel>
+                            </Border>
+
+                            <!-- Пользовательские правила доменов и IP -->
+                            <Border
+                                Background="#1E1E22"
+                                BorderBrush="#2D2D33"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="20">
+                                <StackPanel Spacing="12">
+                                    <TextBlock Text="Пользовательские правила доменов и IP" FontSize="16" FontWeight="SemiBold" Foreground="#F4F4F6" />
+                                    <TextBlock Text="Примеры: domain:youtube.com, geosite:discord, 192.168.1.1 или 10.0.0.0/8" FontSize="12" Foreground="#A1A1AA" />
+
+                                    <StackPanel Orientation="Horizontal" Spacing="10">
+                                        <TextBox x:Name="RulePatternBox" Width="300" Height="36" PlaceholderText="Домен, geosite:... или IP/CIDR" />
+                                        <ComboBox x:Name="RuleOutboundBox" SelectedIndex="0" Width="175" Height="36">
+                                            <ComboBoxItem Content="В туннель" Tag="proxy" />
+                                            <ComboBoxItem Content="В обход (напрямую)" Tag="direct" />
+                                        </ComboBox>
+                                        <Button
+                                            Content="Добавить"
+                                            Height="36"
+                                            Padding="16,0"
+                                            Style="{StaticResource SecondaryDarkButtonStyle}"
+                                            Click="AddRule_Click" />
+                                    </StackPanel>
+
+                                    <ListView x:Name="RulesListView" MaxHeight="240">
+                                        <ListView.ItemContainerStyle>
+                                            <Style TargetType="ListViewItem">
+                                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                                <Setter Property="Padding" Value="4,0" />
+                                            </Style>
+                                        </ListView.ItemContainerStyle>
+                                        <ListView.ItemTemplate>
+                                            <DataTemplate x:DataType="models:RoutingRule">
+                                                <Grid Padding="8,6" ColumnSpacing="12">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="*" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                        <ColumnDefinition Width="Auto" />
+                                                    </Grid.ColumnDefinitions>
+
+                                                    <TextBlock Grid.Column="0" Text="{x:Bind Pattern}" Foreground="#F4F4F6" VerticalAlignment="Center" />
+
+                                                    <Border Grid.Column="1" Background="#26262B" BorderBrush="#36363D" BorderThickness="1" CornerRadius="6" Padding="8,3" VerticalAlignment="Center">
+                                                        <TextBlock Text="{x:Bind OutboundLabel}" FontSize="12" Foreground="#FBBF24" />
+                                                    </Border>
+
+                                                    <Button
+                                                        Grid.Column="2"
+                                                        Tag="{x:Bind Pattern}"
+                                                        Click="DeleteRule_Click"
+                                                        Width="32"
+                                                        Height="32"
+                                                        VerticalAlignment="Center"
+                                                        Style="{StaticResource IconGhostButtonStyle}"
+                                                        ToolTipService.ToolTip="Удалить правило">
+                                                        <FontIcon Glyph="&#xE74D;" FontSize="14" Foreground="#F59E0B" />
+                                                    </Button>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListView.ItemTemplate>
+                                    </ListView>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+
+                    <!-- Единая закреплённая панель сохранения всех настроек маршрутизации -->
+                    <Border
+                        Grid.Row="1"
+                        Background="#1E1E22"
+                        BorderBrush="#36363D"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="16,12"
+                        MaxWidth="820"
+                        HorizontalAlignment="Stretch">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10" VerticalAlignment="Center">
+                                <FontIcon Glyph="&#xE946;" FontSize="16" Foreground="#F59E0B" VerticalAlignment="Center" />
+                                <TextBlock
+                                    x:Name="RoutingSaveReminderText"
+                                    Text="Чтобы новые правила, приложения и профиль вступили в силу, нажмите «Сохранить и применить»."
+                                    FontSize="12"
+                                    Foreground="#D4D4D8"
+                                    TextWrapping="Wrap"
+                                    VerticalAlignment="Center" />
+                            </StackPanel>
+
+                            <Button
+                                x:Name="SaveAllRoutingButton"
+                                Grid.Column="1"
+                                Content="Сохранить и применить"
+                                Height="38"
+                                Padding="20,0"
+                                Style="{StaticResource AmberAccentButtonStyle}"
+                                FontWeight="Bold"
+                                Click="SaveRoutingSettings_Click" />
+                        </Grid>
+                    </Border>
+                </Grid>
+
+                <!-- ВКЛАДКА 3: ЖУРНАЛ ЯДРА -->
+                <Grid x:Name="LogsPanel" Visibility="Collapsed" RowSpacing="12">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+
+                    <StackPanel Grid.Row="0" Orientation="Horizontal" Spacing="12">
+                        <TextBlock Text="Журнал фоновой службы и Xray-core" FontSize="20" FontWeight="Bold" Foreground="#F4F4F6" VerticalAlignment="Center" />
+                        <Button
+                            Content="Обновить"
+                            Height="36"
+                            Padding="16,0"
+                            Style="{StaticResource SecondaryDarkButtonStyle}"
+                            Click="RefreshLogs_Click" />
+                    </StackPanel>
+
+                    <Border
+                        Grid.Row="1"
+                        Background="#1E1E22"
+                        BorderBrush="#2D2D33"
+                        BorderThickness="1"
+                        CornerRadius="12"
+                        Padding="12">
+                        <ScrollViewer x:Name="LogScrollViewer">
+                            <TextBlock
+                                x:Name="LogsTextBlock"
+                                FontFamily="Cascadia Code, Consolas"
+                                FontSize="12"
+                                Foreground="#D4D4D8"
+                                IsTextSelectionEnabled="True"
+                                TextWrapping="Wrap"
+                                Text="Ожидание логов от службы..." />
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+
+            </Grid>
+        </NavigationView>
+    </Grid>
+</Window>

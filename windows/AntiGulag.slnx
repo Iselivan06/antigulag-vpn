@@ -1,0 +1,15 @@
+<Solution>
+  <Configurations>
+    <Platform Name="ARM64" />
+    <Platform Name="x64" />
+    <Platform Name="x86" />
+  </Configurations>
+  <Project Path="AntiGulag.Core/AntiGulag.Core.csproj" Id="66de20c9-ba75-4a22-b054-893c85d8c7e8" />
+  <Project Path="AntiGulag.Service/AntiGulag.Service.csproj" Id="e718907c-3337-4eb6-afaa-9d42da9859d3" />
+  <Project Path="AntiGulag.UI/AntiGulag.UI.csproj">
+    <Platform Solution="*|ARM64" Project="ARM64" />
+    <Platform Solution="*|x64" Project="x64" />
+    <Platform Solution="*|x86" Project="x86" />
+    <Deploy />
+  </Project>
+</Solution>
